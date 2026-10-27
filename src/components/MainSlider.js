@@ -7,12 +7,18 @@ const banners = [
 
     {
         id: 1,
+        image: '/newfamily_banner.png',
+        mobileImage: '/newfamily_banner_mobile.png',
+        alt: '새가족 초청잔치 (일시: 26.12.20 주일 오전 11시 / 오후 2시, 장소: 예인교회)',
+    },
+    {
+        id: 2,
         image: '/main-banner-high-3.png',
         mobileImage: '/main-banner-mobile-3.png',
         alt: '예인교회에 오신 여러분을 진심으로 환영합니다',
     },
     {
-        id: 2,
+        id: 3,
         image: '/main-banner-high-0.png',
         mobileImage: '/main-banner-mobile-5.png',
         alt: '2026년 표어: 말씀을 읽고, 묵상하고, 살아내자',
