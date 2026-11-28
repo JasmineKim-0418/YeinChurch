@@ -157,7 +157,7 @@ export async function getGalleryItems() {
     try {
         const response = await client.getEntries({
             content_type: 'churchGallery',
-            order: ['-fields.date'],
+            order: ['-fields.date', 'fields.title'],
         });
 
         // Mock Data providing fallback
