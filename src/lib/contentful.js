@@ -152,17 +152,19 @@ export async function getBulletinById(id) {
     }
 }
 
-// 갤러리 목록 가져오기
-export async function getGalleryItems() {
+// 갤러리 목록 가져오기 (페이징 지원)
+export async function getGalleryItems(page = 1, limit = 12) {
     try {
         const response = await client.getEntries({
             content_type: 'churchGallery',
             order: ['-fields.date', 'fields.title'],
+            limit: limit,
+            skip: (page - 1) * limit,
         });
 
         // Mock Data providing fallback
         if (!response.items || response.items.length === 0) {
-            return [
+            const mockItems = [
                 {
                     id: '1',
                     title: '2026 부활절 예배',
@@ -212,9 +214,14 @@ export async function getGalleryItems() {
                     date: '2026-02-01',
                 },
             ];
+            return {
+                items: mockItems,
+                total: mockItems.length,
+            };
         }
 
-        return response.items.map((item) => {
+        return {
+            items: response.items.map((item) => {
             // contentful에서 이미지가 하나('image')일 수도 있고, 여러 개('images')일 수도 있음
             // 사용자가 'images'라는 알기 쉬운 이름으로 만들었지만 'One file'로 잘못 만들었을 경우도 대비
             let imageUrls = [];
@@ -254,35 +261,48 @@ export async function getGalleryItems() {
                 description: item.fields.description,
                 date: item.fields.date,
             };
-        });
+        }),
+            total: response.total,
+        };
     } catch (error) {
         console.error('Error fetching gallery items:', error);
         // Return mock data on error as fallback
-        return [
-            {
-                id: '1',
-                title: '2026 부활절 예배',
-                thumbnail: '/main-banner-high-1.png',
-                images: ['/main-banner-high-1.png'],
-                description: '기쁨과 감사의 부활절 예배 현장입니다.',
-                date: '2026-04-12',
-            },
-            {
-                id: '2',
-                title: '성가대 특별 찬양',
-                thumbnail: '/choir_performance_1770166449704.png',
-                images: ['/choir_performance_1770166449704.png'],
-                description: '은혜로운 성가대의 찬양입니다.',
-                date: '2026-03-20',
-            },
-        ];
+        return {
+            items: [
+                {
+                    id: '1',
+                    title: '2026 부활절 예배',
+                    thumbnail: '/main-banner-high-1.png',
+                    images: ['/main-banner-high-1.png'],
+                    description: '기쁨과 감사의 부활절 예배 현장입니다.',
+                    date: '2026-04-12',
+                },
+                {
+                    id: '2',
+                    title: '성가대 특별 찬양',
+                    thumbnail: '/choir_performance_1770166449704.png',
+                    images: ['/choir_performance_1770166449704.png'],
+                    description: '은혜로운 성가대의 찬양입니다.',
+                    date: '2026-03-20',
+                },
+            ],
+            total: 2,
+        };
     }
 }
 
-// 개별 갤러리 항목 가져오기
+// 개별 갤러리 항목 가져오기 (이전/다음 항목 포함)
 export async function getGalleryItemById(id) {
     try {
-        const entry = await client.getEntry(id);
+        // 현재 항목과 전체 목록을 동시에 가져오기 (이전/다음 계산용)
+        const [entry, allResponse] = await Promise.all([
+            client.getEntry(id),
+            client.getEntries({
+                content_type: 'churchGallery',
+                order: ['-fields.date', 'fields.title'],
+                select: ['sys.id', 'fields.title'],
+            }),
+        ]);
         
         let imageUrls = [];
 
@@ -307,6 +327,16 @@ export async function getGalleryItemById(id) {
             }
         }
 
+        // 이전/다음 항목 계산
+        const allIds = allResponse.items.map(i => i.sys.id);
+        const currentIndex = allIds.indexOf(id);
+        const prevItem = currentIndex > 0
+            ? { id: allIds[currentIndex - 1], title: allResponse.items[currentIndex - 1].fields.title }
+            : null;
+        const nextItem = currentIndex < allIds.length - 1
+            ? { id: allIds[currentIndex + 1], title: allResponse.items[currentIndex + 1].fields.title }
+            : null;
+
         return {
             id: entry.sys.id,
             title: entry.fields.title,
@@ -314,6 +344,8 @@ export async function getGalleryItemById(id) {
             images: imageUrls,
             description: entry.fields.description,
             date: entry.fields.date,
+            prevItem,
+            nextItem,
         };
     } catch (error) {
         console.error(`Error fetching gallery item ${id}:`, error);

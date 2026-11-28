@@ -1,6 +1,7 @@
 import { getGalleryItemById } from '@/lib/contentful';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import styles from '../gallery.module.css';
 
 export const revalidate = 60;
@@ -66,20 +67,44 @@ export default async function GalleryDetailPage({ params }) {
                                 {item.images && item.images.length > 0 ? (
                                     item.images.map((img, idx) => (
                                         <div key={idx} className={styles.feedImageBox}>
-                                            <img
-                                                src={img}
-                                                alt={`${item.title} - ${idx + 1}`}
-                                                className={styles.fullImage}
-                                            />
+                                            {img.startsWith('https://images.ctfassets.net') ? (
+                                                <Image
+                                                    src={img}
+                                                    alt={`${item.title} - ${idx + 1}`}
+                                                    width={900}
+                                                    height={600}
+                                                    sizes="(max-width: 768px) 100vw, 900px"
+                                                    className={styles.fullImage}
+                                                    priority={idx === 0}
+                                                />
+                                            ) : (
+                                                <img
+                                                    src={img}
+                                                    alt={`${item.title} - ${idx + 1}`}
+                                                    className={styles.fullImage}
+                                                />
+                                            )}
                                         </div>
                                     ))
                                 ) : (
                                     <div className={styles.feedImageBox}>
-                                        <img
-                                            src={item.thumbnail}
-                                            alt={item.title}
-                                            className={styles.fullImage}
-                                        />
+                                        {item.thumbnail?.startsWith('https://images.ctfassets.net') ? (
+                                            <Image
+                                                src={item.thumbnail}
+                                                alt={item.title}
+                                                width={900}
+                                                height={600}
+                                                sizes="(max-width: 768px) 100vw, 900px"
+                                                className={styles.fullImage}
+                                                priority
+                                            />
+                                        ) : (
+                                            <img
+                                                src={item.thumbnail}
+                                                alt={item.title}
+                                                className={styles.fullImage}
+                                            />
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -91,7 +116,29 @@ export default async function GalleryDetailPage({ params }) {
                             </div>
                         </div>
 
-                        <footer style={{ marginTop: '40px', paddingTop: '30px', borderTop: '1px dashed var(--border-color)', textAlign: 'center' }}>
+                        {/* 이전/다음 네비게이션 */}
+                        <nav className={styles.navFooter}>
+                            <div className={styles.navRow}>
+                                {item.prevItem ? (
+                                    <Link href={`/gallery/${item.prevItem.id}`} className={styles.navLink}>
+                                        <span className={styles.navLabel}>← 이전 갤러리</span>
+                                        <span className={styles.navTitle}>{item.prevItem.title}</span>
+                                    </Link>
+                                ) : (
+                                    <div />
+                                )}
+                                {item.nextItem ? (
+                                    <Link href={`/gallery/${item.nextItem.id}`} className={`${styles.navLink} ${styles.navLinkRight}`}>
+                                        <span className={styles.navLabel}>다음 갤러리 →</span>
+                                        <span className={styles.navTitle}>{item.nextItem.title}</span>
+                                    </Link>
+                                ) : (
+                                    <div />
+                                )}
+                            </div>
+                        </nav>
+
+                        <footer style={{ marginTop: '20px', paddingTop: '20px', textAlign: 'center' }}>
                             <Link href="/gallery">
                                 <button className={styles.backBtn}>목록으로</button>
                             </Link>

@@ -18,8 +18,11 @@ export const metadata = {
     },
 };
 
-export default async function GalleryPage() {
-    const items = await getGalleryItems();
+export default async function GalleryPage({ searchParams }) {
+    const sp = await searchParams;
+    const currentPage = Number(sp?.page) || 1;
+    const { items, total } = await getGalleryItems(currentPage, 12);
+    const totalPages = Math.ceil(total / 12);
 
     return (
         <>
@@ -32,7 +35,11 @@ export default async function GalleryPage() {
 
             <section className="section">
                 <div className="container">
-                    <GalleryClient items={items} />
+                    <GalleryClient
+                        items={items}
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                    />
                 </div>
             </section>
         </>
