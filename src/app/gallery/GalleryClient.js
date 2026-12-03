@@ -14,7 +14,7 @@ export default function GalleryClient({ items, currentPage, totalPages }) {
             ) : (
                 <>
                     <div className={styles.galleryGrid}>
-                        {items.map((item) => (
+                        {items.map((item, idx) => (
                             <Link href={`/gallery/${item.id}`} key={item.id} style={{ textDecoration: 'none' }}>
                                 <article className={styles.card}>
                                     <div className={styles.imageWrapper}>
@@ -26,6 +26,8 @@ export default function GalleryClient({ items, currentPage, totalPages }) {
                                                     fill
                                                     sizes="(max-width: 500px) 100vw, (max-width: 1024px) 50vw, 33vw"
                                                     className={styles.thumbnail}
+                                                    priority={idx < 3}
+                                                    unoptimized
                                                     onContextMenu={(e) => e.preventDefault()}
                                                 />
                                             ) : (

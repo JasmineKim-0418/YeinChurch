@@ -24,6 +24,7 @@
     aspect-ratio: 4 / 3;
     overflow: hidden;
     border-radius: 4px;
+    background: #f2f2f2;
 }
 
 .imageWrapper::after {

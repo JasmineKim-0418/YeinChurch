@@ -152,6 +152,42 @@ export async function getBulletinById(id) {
     }
 }
 
+// Contentful Image API URL 최적화 헬퍼
+function optimizeContentfulImage(url, width) {
+    if (!url || !url.includes('images.ctfassets.net')) return url;
+    const separator = url.includes('?') ? '&' : '?';
+    return `${url}${separator}w=${width}&fm=webp&q=80`;
+}
+
+// 갤러리 이미지 추출 헬퍼 (단일/다중 및 image/images 필드 모두 지원)
+function extractGalleryAssets(fields, width = 1200) {
+    if (!fields) return [];
+    const assets = [];
+
+    const collect = (field) => {
+        if (!field) return;
+        if (Array.isArray(field)) {
+            field.forEach(collect);
+            return;
+        }
+        const fileUrl = field.fields?.file?.url;
+        if (fileUrl) {
+            const rawUrl = fileUrl.startsWith('//') ? `https:${fileUrl}` : fileUrl;
+            const dims = field.fields?.file?.details?.image;
+            assets.push({
+                url: optimizeContentfulImage(rawUrl, width),
+                rawUrl,
+                width: dims?.width || 900,
+                height: dims?.height || 600,
+            });
+        }
+    };
+
+    collect(fields.images);
+    collect(fields.image);
+    return assets;
+}
+
 // 갤러리 목록 가져오기 (페이징 지원)
 export async function getGalleryItems(page = 1, limit = 12) {
     try {
@@ -222,46 +258,16 @@ export async function getGalleryItems(page = 1, limit = 12) {
 
         return {
             items: response.items.map((item) => {
-            // contentful에서 이미지가 하나('image')일 수도 있고, 여러 개('images')일 수도 있음
-            // 사용자가 'images'라는 알기 쉬운 이름으로 만들었지만 'One file'로 잘못 만들었을 경우도 대비
-            let imageUrls = [];
-
-            if (item.fields.images) {
-                if (Array.isArray(item.fields.images)) {
-                    // 다중 이미지 (Many files) 설정인 경우
-                    imageUrls = item.fields.images.map(img =>
-                        img.fields?.file?.url ? `https:${img.fields.file.url}` : null
-                    ).filter(Boolean);
-                } else {
-                    // 단일 이미지 (One file) 설정이지만 이름이 images인 경우
-                    const url = item.fields.images.fields?.file?.url ? `https:${item.fields.images.fields.file.url}` : null;
-                    if (url) imageUrls = [url];
-                }
-            }
-
-            // 2. 'image' 필드 확인 (images에서 못 찾았거나 추가로 있는 경우)
-            if (item.fields.image) {
-                if (Array.isArray(item.fields.image)) {
-                    // image 필드인데 배열인 경우 (Many files 설정) 
-                    // 사용자가 'image'라고 이름 짓고 'List' 타입을 선택한 경우입니다.
-                    imageUrls.push(...item.fields.image.map(img =>
-                        img.fields?.file?.url ? `https:${img.fields.file.url}` : null
-                    ).filter(Boolean));
-                } else if (item.fields.image.fields?.file?.url) {
-                    // image 필드이고 단일 객체인 경우 (One file 설정)
-                    imageUrls.push(`https:${item.fields.image.fields.file.url}`);
-                }
-            }
-
-            return {
-                id: item.sys.id,
-                title: item.fields.title,
-                thumbnail: imageUrls.length > 0 ? imageUrls[0] : null,
-                images: imageUrls,
-                description: item.fields.description,
-                date: item.fields.date,
-            };
-        }),
+                const assets = extractGalleryAssets(item.fields, 700);
+                return {
+                    id: item.sys.id,
+                    title: item.fields.title,
+                    thumbnail: assets.length > 0 ? assets[0].url : null,
+                    images: assets.map((a) => a.url),
+                    description: item.fields.description,
+                    date: item.fields.date,
+                };
+            }),
             total: response.total,
         };
     } catch (error) {
@@ -304,28 +310,8 @@ export async function getGalleryItemById(id) {
             }),
         ]);
         
-        let imageUrls = [];
-
-        if (entry.fields.images) {
-            if (Array.isArray(entry.fields.images)) {
-                imageUrls = entry.fields.images.map(img =>
-                    img.fields?.file?.url ? `https:${img.fields.file.url}` : null
-                ).filter(Boolean);
-            } else {
-                const url = entry.fields.images.fields?.file?.url ? `https:${entry.fields.images.fields.file.url}` : null;
-                if (url) imageUrls = [url];
-            }
-        }
-
-        if (entry.fields.image) {
-            if (Array.isArray(entry.fields.image)) {
-                imageUrls.push(...entry.fields.image.map(img =>
-                    img.fields?.file?.url ? `https:${img.fields.file.url}` : null
-                ).filter(Boolean));
-            } else if (entry.fields.image.fields?.file?.url) {
-                imageUrls.push(`https:${entry.fields.image.fields.file.url}`);
-            }
-        }
+        const assets = extractGalleryAssets(entry.fields, 1200);
+        const imageUrls = assets.map((a) => a.url);
 
         // 이전/다음 항목 계산
         const allIds = allResponse.items.map(i => i.sys.id);
@@ -342,6 +328,7 @@ export async function getGalleryItemById(id) {
             title: entry.fields.title,
             thumbnail: imageUrls.length > 0 ? imageUrls[0] : null,
             images: imageUrls,
+            imageAssets: assets,
             description: entry.fields.description,
             date: entry.fields.date,
             prevItem,

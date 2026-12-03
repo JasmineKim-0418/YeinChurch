@@ -64,49 +64,35 @@ export default async function GalleryDetailPage({ params }) {
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
                             <div className={styles.imageFeed}>
-                                {item.images && item.images.length > 0 ? (
-                                    item.images.map((img, idx) => (
-                                        <div key={idx} className={styles.feedImageBox}>
-                                            {img.startsWith('https://images.ctfassets.net') ? (
-                                                <Image
-                                                    src={img}
-                                                    alt={`${item.title} - ${idx + 1}`}
-                                                    width={900}
-                                                    height={600}
-                                                    sizes="(max-width: 768px) 100vw, 900px"
-                                                    className={styles.fullImage}
-                                                    priority={idx === 0}
-                                                />
-                                            ) : (
-                                                <img
-                                                    src={img}
-                                                    alt={`${item.title} - ${idx + 1}`}
-                                                    className={styles.fullImage}
-                                                />
-                                            )}
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className={styles.feedImageBox}>
-                                        {item.thumbnail?.startsWith('https://images.ctfassets.net') ? (
+                                {(item.imageAssets && item.imageAssets.length > 0
+                                    ? item.imageAssets
+                                    : (item.images && item.images.length > 0
+                                        ? item.images.map((url) => ({ url, width: 900, height: 600 }))
+                                        : item.thumbnail
+                                            ? [{ url: item.thumbnail, width: 900, height: 600 }]
+                                            : [])
+                                ).map((asset, idx) => (
+                                    <div key={idx} className={styles.feedImageBox}>
+                                        {asset.url.startsWith('https://images.ctfassets.net') ? (
                                             <Image
-                                                src={item.thumbnail}
-                                                alt={item.title}
-                                                width={900}
-                                                height={600}
+                                                src={asset.url}
+                                                alt={`${item.title} - ${idx + 1}`}
+                                                width={asset.width}
+                                                height={asset.height}
                                                 sizes="(max-width: 768px) 100vw, 900px"
                                                 className={styles.fullImage}
-                                                priority
+                                                priority={idx < 2}
+                                                unoptimized
                                             />
                                         ) : (
                                             <img
-                                                src={item.thumbnail}
-                                                alt={item.title}
+                                                src={asset.url}
+                                                alt={`${item.title} - ${idx + 1}`}
                                                 className={styles.fullImage}
                                             />
                                         )}
                                     </div>
-                                )}
+                                ))}
                             </div>
 
                             <div className={styles.contentArea}>
